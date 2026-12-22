@@ -27,20 +27,20 @@ It checks HTTPS and DNS, the 401 and its `WWW-Authenticate` header, protected re
 **Claude Code**, version 2.1.275 or later:
 
 ```
-/plugin install ship-mcp-server --marketplace OWNER/ship-mcp-server
+/plugin install ship-mcp-server --marketplace 64Etienne/ship-mcp-server
 ```
 
 With an older version:
 
 ```
-/plugin marketplace add OWNER/ship-mcp-server
+/plugin marketplace add 64Etienne/ship-mcp-server
 /plugin install ship-mcp-server@ship-mcp-server
 ```
 
 **By hand**, for Claude Code:
 
 ```sh
-git clone https://github.com/OWNER/ship-mcp-server.git
+git clone https://github.com/64Etienne/ship-mcp-server.git
 mkdir -p ~/.claude/skills
 cp -r ship-mcp-server/skills/ship-mcp-server ~/.claude/skills/
 ```
@@ -69,7 +69,7 @@ Ask in your own words:
 - It covers remote servers. Local stdio servers are mentioned only in passing.
 - Following it does not guarantee approval by any directory.
 
-The skill has no server and collects nothing. The script talks only to the server you name and the addresses that its metadata points to.
+The skill has no server and collects nothing. The script talks only to the server you name and the addresses that its metadata points to. It refuses private and reserved addresses, unless you test a local server.
 
 ## Contributing
 

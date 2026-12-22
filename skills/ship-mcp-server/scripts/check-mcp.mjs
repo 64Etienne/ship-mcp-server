@@ -7,7 +7,9 @@
 // It never registers a client, never starts a sign-in and never calls a tool.
 // It prints statuses and metadata values, never response bodies or cookies.
 import dns from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
+import http from 'node:http';
+import https from 'node:https';
 
 const TIMEOUT = 10_000; // Claude allows 10 s for discovery, registration and token requests.
 const MAX_BODY = 256 * 1024;
@@ -27,31 +29,50 @@ function clean(value) {
   return String(value ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').slice(0, 300);
 }
 
-async function request(url, { method = 'GET', headers = {}, body } = {}) {
-  const started = Date.now();
-  try {
-    const res = await fetch(url, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT) });
-    const type = (res.headers.get('content-type') || '').toLowerCase();
-    let text = '';
-    if (type.includes('event-stream')) await res.body?.cancel().catch(() => {});
-    else text = await readCapped(res);
-    return { ok: true, status: res.status, headers: res.headers, type, text, ms: Date.now() - started };
-  } catch (e) {
-    const reason = e.name === 'TimeoutError' ? `no answer within ${TIMEOUT / 1000} s` : e.cause?.code || e.cause?.message || e.message;
-    return { ok: false, status: 0, headers: new Headers(), type: '', text: '', ms: Date.now() - started, error: reason };
-  }
+// The server chooses some of the addresses that we read next (metadata, issuer, icon). It must not be able to point this
+// script at the machine or the private network it runs on. So private and reserved addresses are refused at connection time,
+// on the address actually used, which also covers DNS rebinding. They are allowed only when the target itself is local.
+const PRIVATE = new BlockList();
+for (const [net, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 3]]) PRIVATE.addSubnet(net, bits, 'ipv4');
+const PUBLIC_V6 = new BlockList(), RESERVED_V6 = new BlockList();
+PUBLIC_V6.addSubnet('2000::', 3, 'ipv6'); // global unicast; everything else is refused
+for (const [net, bits] of [['2001::', 23], ['2001:db8::', 32], ['2002::', 16], ['3fff::', 20]]) RESERVED_V6.addSubnet(net, bits, 'ipv6');
+const isPrivate = (ip) => (isIP(ip) === 4 ? PRIVATE.check(ip, 'ipv4') : !PUBLIC_V6.check(ip, 'ipv6') || RESERVED_V6.check(ip, 'ipv6'));
+const bareHost = (h) => h.replace(/^\[|\]$/g, '');
+const targetIsLocal = () => { const t = url(target); return !!t && isLocal(t.hostname); };
+
+function guardedLookup(hostname, options, done) {
+  dns.lookup(hostname, { all: true, family: options.family || 0 }).then((found) => {
+    if (!found.length || found.some((x) => isPrivate(x.address))) return done(new Error('refused: private or reserved address'));
+    return options.all ? done(null, found) : done(null, found[0].address, found[0].family);
+  }, done);
 }
 
-async function readCapped(res) {
-  if (!res.body) return '';
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of res.body) {
-    chunks.push(chunk);
-    size += chunk.length;
-    if (size > MAX_BODY) break;
-  }
-  return Buffer.concat(chunks).toString('utf8');
+function request(address, { method = 'GET', headers = {}, body } = {}) {
+  const started = Date.now();
+  const none = (error) => ({ ok: false, status: 0, headers: new Headers(), type: '', text: '', ms: Date.now() - started, error });
+  const u = url(address), open = targetIsLocal();
+  if (!u || !['https:', 'http:'].includes(u.protocol)) return Promise.resolve(none('refused: not a web address'));
+  if (!open && u.protocol !== 'https:' && u.origin !== url(target)?.origin) return Promise.resolve(none('refused: not https'));
+  if (!open && isIP(bareHost(u.hostname)) && isPrivate(bareHost(u.hostname))) return Promise.resolve(none('refused: private or reserved address'));
+  return new Promise((resolve) => {
+    const req = (u.protocol === 'https:' ? https : http).request(u, {
+      method, headers: { 'user-agent': 'check-mcp/0.1', ...headers, ...(body ? { 'content-length': Buffer.byteLength(body) } : {}) },
+      signal: AbortSignal.timeout(TIMEOUT), ...(open ? {} : { lookup: guardedLookup }),
+    }, (res) => {
+      const h = new Headers();
+      for (let i = 0; i < res.rawHeaders.length; i += 2) { try { h.append(res.rawHeaders[i], res.rawHeaders[i + 1]); } catch { /* invalid header: ignored */ } }
+      const type = (h.get('content-type') || '').toLowerCase(), chunks = [];
+      let size = 0, sent = false;
+      const end = () => { if (sent) return; sent = true; resolve({ ok: true, status: res.statusCode, headers: h, type, text: Buffer.concat(chunks).toString('utf8'), ms: Date.now() - started }); res.destroy(); };
+      if (type.includes('event-stream')) return end();
+      res.on('data', (c) => { chunks.push(c); size += c.length; if (size > MAX_BODY) end(); });
+      res.on('end', end);
+      res.on('error', (e) => { if (!sent) { sent = true; resolve(none(e.code || e.message)); } });
+    });
+    req.on('error', (e) => resolve(none(e.name === 'TimeoutError' || e.name === 'AbortError' ? `no answer within ${TIMEOUT / 1000} s` : e.code || e.message)));
+    req.end(body);
+  });
 }
 
 function parseObject(r) {
@@ -84,12 +105,6 @@ function challengeParam(header, name) {
   return m ? m[1] ?? m[2] : null;
 }
 
-function isPrivateV4(ip) {
-  const [a, b] = ip.split('.').map(Number);
-  return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
-    || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19));
-}
-
 async function checkAddress(u) {
   if (u.protocol === 'https:') pass('HTTPS URL');
   else fail('HTTPS URL', u.protocol, 'Serve the endpoint over https with a valid certificate.');
@@ -98,7 +113,7 @@ async function checkAddress(u) {
   if (isIP(u.hostname.replace(/^\[|\]$/g, ''))) { warn('Hostname', 'the URL uses a bare IP address', 'Use a hostname on a domain you own. Directories need one to prove ownership.'); return; }
   try {
     const v4 = await dns.resolve4(u.hostname);
-    const bad = v4.filter(isPrivateV4);
+    const bad = v4.filter(isPrivate);
     if (bad.length) fail('Public IPv4 address', `${bad.length} of ${v4.length} A records are private or reserved`, 'Every A record must point to a public address.');
     else pass('Public IPv4 address', `${v4.length} A record(s)`);
   } catch (e) {
