@@ -1,0 +1,9 @@
+{
+  "name": "ship-mcp-server",
+  "displayName": "Ship an MCP server",
+  "version": "0.1.0",
+  "description": "A skill that guides you through designing, building, testing, publishing and selling a remote MCP server, with a script that checks its public OAuth and discovery setup.",
+  "author": { "name": "Firmlore" },
+  "license": "MIT",
+  "keywords": ["mcp", "mcp-server", "connector", "oauth", "claude", "chatgpt", "publishing", "checklist"]
+}

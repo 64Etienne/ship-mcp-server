@@ -1,0 +1,12 @@
+{
+  "name": "ship-mcp-server",
+  "owner": { "name": "Firmlore" },
+  "description": "One plugin: a skill for designing, building, testing, publishing and selling remote MCP servers.",
+  "plugins": [
+    {
+      "name": "ship-mcp-server",
+      "source": "./",
+      "description": "Design, build, test, publish and sell a remote MCP server, step by step."
+    }
+  ]
+}

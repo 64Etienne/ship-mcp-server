@@ -1,0 +1,8 @@
+{
+  "resource": "https://mcp.example.com/mcp",
+  "authorization_servers": ["https://auth.example.com"],
+  "scopes_supported": ["records:read", "records:write"],
+  "bearer_methods_supported": ["header"],
+  "resource_name": "Example Product",
+  "resource_documentation": "https://example.com/docs"
+}
