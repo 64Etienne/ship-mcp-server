@@ -28,6 +28,8 @@ Copy this file for each directory. Fill in the texts here, then paste them in th
 - [ ] The two-tenant test passes on the version in production.
 - [ ] Sign-in, refresh after expiry, disconnect and reconnect were tested in the target client this week.
 
+- [ ] One full working session was done in the real client, from the public listing, with a new account.
+
 ## Around the server
 
 - [ ] Real logo on the main domain, on the server's domain and at the icon URL.
@@ -41,6 +43,7 @@ Copy this file for each directory. Fill in the texts here, then paste them in th
 ## After submitting
 
 - [ ] Date, version and exact texts recorded.
+- [ ] The portal was opened a few minutes later, and the new version is the one being served.
 - [ ] A weekly reminder to open the portal.
 - [ ] Someone is named to press Publish.
 - [ ] The public listing was opened from an account outside the company.

@@ -66,6 +66,19 @@ Design for it: people will keep calling with the old schema for a while. Add opt
 
 Write ten requests in the words of your users, without the product name. Add five where your tools should stay out. Run them in a fresh conversation. Record which tool was called, with what input, and whether the answer was right. When it goes wrong, fix the description or the result before you add a tool.
 
+## 7. One full working session in the real client
+
+Do this for every server and after every change of a tool. Green tests and the Inspector did not show the problems below; twenty minutes in Claude did (observed Dec 2026).
+
+1. Open the public listing, not a development link. Press Connect and create an account from zero, like a stranger.
+2. Remove or switch off older connectors with a similar name first. With two of them on the same account, Claude picked the old one and our test proved nothing.
+3. Do a day of work in plain words: save something, change it, use it in a **new** conversation, ask for the main result.
+4. After each step, check who can see what was saved. Our rule was saved, but hidden from the team that needed it.
+5. Leave out one fact that people often do not have. Our tool refused to save a customer file without a contact address: make such fields optional and ask later.
+6. Ask for the obvious next request ("let everyone in Sales see it"). If no tool can do it, the model will try another tool and may damage the data.
+
+Fix, deploy, and run the same session again. Delete what the test left behind.
+
 ## Reading errors
 
 - Claude shows a reference that starts with `ofid_` for some failures. Keep it: it helps when you report the problem.

@@ -63,7 +63,7 @@ Streamable HTTP, stateless, with a maintained SDK. Discovery documents from the 
 
 ### 4. Test
 
-Public surface, protocol, automated tests, real clients, then a return after the access token has expired.
+Public surface, protocol, automated tests, real clients, then a return after the access token has expired. Always finish with one full working session in the real client (section 7 of [references/09-testing.md](references/09-testing.md)).
 
 **Gate:** someone who has never seen the product gets a useful answer in their own account, without help.
 
@@ -81,7 +81,7 @@ One useful result before any payment. Purchase on the product's own site. Access
 
 ### 7. Keep it alive
 
-Weekly: portal decisions, error rate, sign-in completion. On each release: check script, two-tenant test, listing texts. Monthly: compare the rules with the official pages.
+A few minutes after each push: the portal. Weekly: portal decisions, error rate, sign-in completion. On each release: check script, two-tenant test, listing texts. Monthly: compare the rules with the official pages.
 
 ## Rules that hold at every step
 

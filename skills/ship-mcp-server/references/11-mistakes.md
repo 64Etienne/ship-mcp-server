@@ -54,4 +54,6 @@ Real faults from building and publishing our connectors, plus common ones from t
 | The checkout button does nothing | `form-action` blocks the redirect (observed) | Allow the checkout origin |
 | Paid, but still locked | Access depends on the return page or an old token | Webhook, and read the plan at each call |
 | Good traffic, no sale | The loss may be before anyone sees the price | Measure each step, fix the first big loss |
+| The plugin update is refused | `author` changed since the live version (observed) | Restore it, raise `version`, push again |
+| All tests pass, users get stuck | Nobody did a full session in the real client (observed) | [09-testing.md](09-testing.md), section 7 |
 | Months lost waiting | Domain, logo and verification started last (observed) | Do [01-day-one.md](01-day-one.md) first |

@@ -91,6 +91,15 @@ Checked against the [pre-submission checklist](https://claude.com/docs/plugins/p
 - Put a real square icon in place before you first save. In our case the first icon stuck (observed Dec 2026).
 - Avoid local servers, hooks and script files unless you need them. They bring a stricter review.
 
+## After every push
+
+Open `https://claude.ai/directory/manage` a few minutes after each push or edit. In our case the automatic review took three to five minutes (observed Dec 2026).
+
+- A connector and a plugin are two entries, even when they share a name. Each has its own state.
+- "See what to fix" on a plugin that is still published means that a newer version was refused. The old one stays live.
+- `name`, `displayName` and `author` in `plugin.json` must stay equal to the live version. We changed only the contact address inside `author` and the version was refused.
+- "Ready to publish" is not published. Press **Publish update**, then check which version is marked **Serving**.
+
 ## Gate
 
 You submitted, the status is **Published**, and a colleague found the listing by searching for the task, not the name.
