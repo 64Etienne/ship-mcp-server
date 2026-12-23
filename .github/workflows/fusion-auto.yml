@@ -1,0 +1,25 @@
+# Merges the pull requests that carry the "fusion-auto" label and come from this repository (never from a fork).
+# Without the label, or as a draft, nothing is merged. The job runs no code from the pull request: it only uses its number.
+# A pull request that changes a workflow (.github/workflows) cannot be merged with this token: a person merges it.
+name: Auto merge
+on:
+  pull_request:
+    types: [opened, reopened, labeled, synchronize, ready_for_review]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: fusion-auto-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  merge:
+    if: contains(github.event.pull_request.labels.*.name, 'fusion-auto') && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh pr merge "$PR" --merge --match-head-commit "$SHA" --repo "$GITHUB_REPOSITORY"
